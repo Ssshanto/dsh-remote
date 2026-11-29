@@ -15,14 +15,7 @@
 import { create } from 'zustand';
 
 import { RemoteClient } from './client';
-import { RelayXhr } from './relay-xhr';
 import type { RelayPairing } from './relay';
-import {
-  activeRelay,
-  connectRelay as connectRelaySession,
-  loadRelayPairing,
-  relayClientOptions,
-} from './relay-session';
 import {
   appVersion,
   clearConnectionMeta,
@@ -590,6 +583,8 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
         connection: { ...state.connection, status: 'connecting', baseUrl: input.relayBase, error: undefined },
       }));
       try {
+        const { activeRelay, connectRelay: connectRelaySession, relayClientOptions } = await import('./relay-session');
+        const { RelayXhr } = await import('./relay-xhr');
         await connectRelaySession(input);
         const fetchImpl = relayClientOptions().fetchImpl;
         const relay = activeRelay();
@@ -651,17 +646,18 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
       // Android foreground events can overlap the launch/retry request.
       if (restoreInFlight) return restoreInFlight;
       restoreInFlight = (async () => {
+        const relaySession = await import('./relay-session');
         const [meta, token, relayPairing] = await Promise.all([
           loadConnectionMeta(),
           loadToken(),
-          loadRelayPairing(),
+          relaySession.loadRelayPairing(),
         ]);
         if (!meta || !token) return false;
         // A relay pairing is restored by dialing the relay first; every REST and
         // SSE call then rides the sealed socket.
         if (relayPairing !== null) {
           try {
-            await connectRelaySession(relayPairing, { persist: false });
+            await relaySession.connectRelay(relayPairing, { persist: false });
           } catch {
             return false;
           }
@@ -681,7 +677,7 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
           next = new RemoteClient({
             baseUrl: meta.baseUrl,
             token,
-            ...(relayPairing === null ? {} : relayClientOptions()),
+            ...(relayPairing === null ? {} : relaySession.relayClientOptions()),
           });
           const health = await next.health();
           if (typeof health.protocol === 'number' && health.protocol !== PROTOCOL_VERSION) {
