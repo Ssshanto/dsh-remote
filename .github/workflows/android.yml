@@ -36,6 +36,10 @@ jobs:
         working-directory: app
         run: npm ci --legacy-peer-deps
 
+      - name: Fetch pinned voice runtime
+        working-directory: app
+        run: npm run voice:prepare
+
       - name: Prebuild Android project
         working-directory: app
         run: npx expo prebuild --platform android --no-install
