@@ -25,6 +25,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Toolchain check
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
