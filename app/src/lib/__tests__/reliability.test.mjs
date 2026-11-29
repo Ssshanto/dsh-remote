@@ -37,6 +37,7 @@ function harness() {
     loadConnectionMeta: async () => meta, clearConnectionMeta: async () => { meta = null; }, saveConnectionMeta: async (value) => { meta = value; },
     defaultDeviceName: () => '测试手机', appVersion: () => 'test', platformName: () => 'android', getClientTimeZone: () => 'UTC',
     loadRelayPairing: async () => null, saveRelayPairing: async () => {}, clearRelayPairing: async () => {},
+    loadCatalog: async () => null, saveCatalog: async () => {}, clearCatalog: async () => {},
   };
   const { useRemoteStore: store, getActiveToken } = sourceLoader({
     './client': { RemoteClient: FakeClient }, './config': config,

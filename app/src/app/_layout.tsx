@@ -29,7 +29,11 @@ export default function RootLayout() {
 
   // Load the saved language once; the Stack key below remounts the tree so
   // every screen re-renders with the new strings.
-  useEffect(() => { void initLanguage() }, []);
+  useEffect(() => {
+    void initLanguage();
+    // Paint the last catalog before any request leaves the device.
+    void useRemoteStore.getState().actions.hydrate();
+  }, []);
 
   // Re-validate the link and re-open the active session when coming back from
   // the background (protocol 6.3).

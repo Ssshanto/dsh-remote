@@ -19,14 +19,17 @@ import type { RelayPairing } from './relay';
 import {
   appVersion,
   clearConnectionMeta,
+  clearCatalog,
   clearToken,
   defaultDeviceName,
   getClientTimeZone,
   loadConnectionMeta,
+  loadCatalog,
   loadRelayPairing,
   loadToken,
   platformName,
   saveConnectionMeta,
+  saveCatalog,
   saveRelayPairing,
   saveToken,
 } from './config';
@@ -97,6 +100,8 @@ export interface ConnectInput {
 export interface RemoteActions {
   /** Pair with a host and establish the session/SSE link. Throws on failure. */
   connect(input: ConnectInput): Promise<void>;
+  /** Paint the previous catalog immediately; the network reconciles later. */
+  hydrate(): Promise<void>;
   /** Pair over the relay: one frame carries room, secret, host key and code. */
   connectRelay(input: RelayPairing & { code: string; deviceName?: string }): Promise<void>;
   /** Restore a persisted pairing; returns false when the user must pair again. */
@@ -507,6 +512,19 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
   }
 
   const actions: RemoteActions = {
+    async hydrate() {
+      const cached = await loadCatalog();
+      if (cached === null) return;
+      // Only fill what is still empty: a live refresh always wins the race.
+      const state = get();
+      if (state.sessions.length > 0) return;
+      set({
+        sessions: cached.sessions,
+        ...(cached.workspaces === undefined ? {} : { workspaces: cached.workspaces }),
+        ...(cached.host === undefined ? {} : { host: cached.host }),
+      });
+    },
+
     async connect(input) {
       const baseUrl = normalizeBaseUrl(input.baseUrl);
       const altBaseUrl = input.altBaseUrl ? normalizeBaseUrl(input.altBaseUrl) : undefined;
@@ -752,6 +770,7 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
 
     async disconnect() {
       sessionGeneration += 1;
+      void clearCatalog();
       activeToken = null;
       flushAssistantFrames();
       const sessionId = get().current.sessionId;
@@ -787,6 +806,7 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
         const catalog = await readSessionCatalog((cursor) => active.listSessions({ limit: 100, cursor }));
         if (client !== active) return;
         set({ ...catalog, sessionsLoading: false });
+        void saveCatalog({ sessions: catalog.sessions, workspaces: catalog.workspaces, host: get().host });
       } catch (error) {
         if (client !== active) return;
         set({ sessionsLoading: false, sessionsError: describeError(error) });

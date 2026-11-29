@@ -14,6 +14,7 @@ import { Platform } from 'react-native';
 import { randomUuid } from './ids';
 import { normalizeClientTimeZone } from './timezone';
 import type { RelayPairing } from './relay';
+import type { HostInfo, SessionRow, WorkspaceRow } from './types';
 import type { StoredConnectionMeta } from './types';
 
 const TOKEN_KEY = 'dshremote_token';
@@ -170,6 +171,50 @@ export async function saveRelayPairing(pairing: RelayPairing): Promise<void> {
 export async function clearRelayPairing(): Promise<void> {
   try {
     await AsyncStorage.removeItem(RELAY_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Session catalog cache: paints the list before the host answers. */
+const CATALOG_KEY = 'dsh.catalog.v1';
+
+export type CachedCatalog = {
+  sessions: SessionRow[];
+  workspaces?: WorkspaceRow[];
+  host?: HostInfo;
+  savedAt: number;
+};
+
+export async function saveCatalog(entry: Omit<CachedCatalog, 'savedAt'>): Promise<void> {
+  try {
+    const payload: CachedCatalog = { ...entry, savedAt: Date.now() };
+    await AsyncStorage.setItem(CATALOG_KEY, JSON.stringify(payload));
+  } catch {
+    // A cache write must never break a refresh.
+  }
+}
+
+export async function loadCatalog(): Promise<CachedCatalog | null> {
+  try {
+    const raw = await AsyncStorage.getItem(CATALOG_KEY);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedCatalog>;
+    if (!Array.isArray(parsed.sessions)) return null;
+    return {
+      sessions: parsed.sessions,
+      ...(Array.isArray(parsed.workspaces) ? { workspaces: parsed.workspaces } : {}),
+      ...(parsed.host === undefined ? {} : { host: parsed.host }),
+      savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearCatalog(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(CATALOG_KEY);
   } catch {
     // ignore
   }
