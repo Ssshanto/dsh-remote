@@ -10,6 +10,10 @@ import { RelayClient, type RelayPairing } from './relay';
 import { RelayXhr } from './relay-xhr';
 import { createRelayFetch } from './relay-fetch';
 
+const READY_TIMEOUT_MS = 15_000;
+
+let active: RelayClient | null = null;
+
 function waitUntilReady(client: RelayClient, timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const started = Date.now();
