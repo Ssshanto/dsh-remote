@@ -23,9 +23,11 @@ import {
   defaultDeviceName,
   getClientTimeZone,
   loadConnectionMeta,
+  loadRelayPairing,
   loadToken,
   platformName,
   saveConnectionMeta,
+  saveRelayPairing,
   saveToken,
 } from './config';
 import { ApiError, describeError, isApiError, isClientTimeZoneError } from './errors';
@@ -586,6 +588,7 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
         const { activeRelay, connectRelay: connectRelaySession, relayClientOptions } = await import('./relay-session');
         const { RelayXhr } = await import('./relay-xhr');
         await connectRelaySession(input);
+        await saveRelayPairing({ ...input });
         const fetchImpl = relayClientOptions().fetchImpl;
         const relay = activeRelay();
         if (relay === null) throw new Error('relay did not start');
@@ -646,18 +649,21 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
       // Android foreground events can overlap the launch/retry request.
       if (restoreInFlight) return restoreInFlight;
       restoreInFlight = (async () => {
-        const relaySession = await import('./relay-session');
         const [meta, token, relayPairing] = await Promise.all([
           loadConnectionMeta(),
           loadToken(),
-          relaySession.loadRelayPairing(),
+          loadRelayPairing(),
         ]);
         if (!meta || !token) return false;
-        // A relay pairing is restored by dialing the relay first; every REST and
-        // SSE call then rides the sealed socket.
+        // Dial the relay before the first request; every REST and SSE call then
+        // rides the sealed socket. The module is imported lazily so the Node
+        // tests never load the native crypto stack.
+        let relayOptions: { fetchImpl?: typeof fetch; createXhr?: () => XMLHttpRequest } = {};
         if (relayPairing !== null) {
           try {
-            await relaySession.connectRelay(relayPairing, { persist: false });
+            const relaySession = await import('./relay-session');
+            await relaySession.connectRelay(relayPairing);
+            relayOptions = relaySession.relayClientOptions();
           } catch {
             return false;
           }
@@ -677,7 +683,7 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
           next = new RemoteClient({
             baseUrl: meta.baseUrl,
             token,
-            ...(relayPairing === null ? {} : relaySession.relayClientOptions()),
+            ...relayOptions,
           });
           const health = await next.health();
           if (typeof health.protocol === 'number' && health.protocol !== PROTOCOL_VERSION) {

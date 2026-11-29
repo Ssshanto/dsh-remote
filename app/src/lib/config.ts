@@ -13,10 +13,12 @@ import { Platform } from 'react-native';
 
 import { randomUuid } from './ids';
 import { normalizeClientTimeZone } from './timezone';
+import type { RelayPairing } from './relay';
 import type { StoredConnectionMeta } from './types';
 
 const TOKEN_KEY = 'dshremote_token';
 const META_KEY = 'dshremote_connection_v1';
+const RELAY_KEY = 'dshrelay_pairing_v1';
 const WEB_TOKEN_KEY = 'dshremote_token_web';
 
 function isWeb(): boolean {
@@ -134,5 +136,41 @@ export function getClientTimeZone(): string | undefined {
     return normalizeClientTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   } catch {
     return undefined;
+  }
+}
+
+/** The relay pairing (room, secret, host key) persisted across launches. */
+export async function loadRelayPairing(): Promise<RelayPairing | null> {
+  try {
+    const raw = await AsyncStorage.getItem(RELAY_KEY);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw) as Partial<RelayPairing>;
+    if (
+      typeof parsed.relayBase === 'string' &&
+      typeof parsed.room === 'string' &&
+      typeof parsed.secret === 'string' &&
+      typeof parsed.pub === 'string'
+    ) {
+      return parsed as RelayPairing;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveRelayPairing(pairing: RelayPairing): Promise<void> {
+  try {
+    await AsyncStorage.setItem(RELAY_KEY, JSON.stringify(pairing));
+  } catch {
+    // Persistence is best-effort; the session still works this launch.
+  }
+}
+
+export async function clearRelayPairing(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(RELAY_KEY);
+  } catch {
+    // ignore
   }
 }
