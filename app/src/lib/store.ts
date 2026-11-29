@@ -16,12 +16,12 @@ import { create } from 'zustand';
 
 import { RemoteClient } from './client';
 import { RelayXhr } from './relay-xhr';
+import type { RelayPairing } from './relay';
 import {
   activeRelay,
   connectRelay as connectRelaySession,
   loadRelayPairing,
   relayClientOptions,
-  type RelayPairing,
 } from './relay-session';
 import {
   appVersion,
