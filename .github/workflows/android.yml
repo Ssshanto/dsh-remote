@@ -25,8 +25,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install dependencies
         working-directory: app
         run: npm ci --legacy-peer-deps
@@ -35,10 +33,11 @@ jobs:
         working-directory: app
         run: npx expo prebuild --platform android --no-install
 
-      - name: Report signing config
+      - name: Report SDK and signing config
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME" | head -5
+
         working-directory: app
-        run: |
-          grep -n "signingConfig" android/app/build.gradle || true
+        run: grep -n "signingConfig" android/app/build.gradle || true
 
       - name: Build release APK
         working-directory: app/android
