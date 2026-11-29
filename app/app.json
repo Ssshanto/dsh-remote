@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "DSH Remote",
+    "name": "DSH Mobile",
     "slug": "dsh-remote",
-    "version": "0.1.24",
+    "version": "0.2.0",
     "scheme": "dshremote",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -13,11 +13,11 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "dev.dsh.remote"
+      "bundleIdentifier": "dev.ssshanto.dshmobile"
     },
     "android": {
-      "package": "dev.dsh.remote",
-      "versionCode": 24,
+      "package": "dev.ssshanto.dshmobile",
+      "versionCode": 200,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
@@ -34,7 +34,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "扫描电脑上的 DSH 远程配对二维码"
+          "cameraPermission": "\u626b\u63cf\u7535\u8111\u4e0a\u7684 DSH \u8fdc\u7a0b\u914d\u5bf9\u4e8c\u7ef4\u7801"
         }
       ],
       "expo-router",
@@ -63,7 +63,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "选择图片作为附件发送给 DSH"
+          "photosPermission": "\u9009\u62e9\u56fe\u7247\u4f5c\u4e3a\u9644\u4ef6\u53d1\u9001\u7ed9 DSH"
         }
       ],
       "expo-sharing"
