@@ -21,12 +21,13 @@ import { formatRelativeTime } from '../lib/format';
 import { useRemoteStore } from '../lib/store';
 import { groupSessionProjects } from '../lib/projects';
 import type { CreateSessionOptions, SessionRow } from '../lib/types';
+import { t } from '../lib/i18n';
 
 function runningPill() {
   return (
     <View className="flex-row items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5">
       <View className="h-1.5 w-1.5 rounded-full bg-primary" />
-      <Text className="text-[10px] font-medium text-primary">运行中</Text>
+      <Text className="text-[10px] font-medium text-primary">{t(t('运行中'))}</Text>
     </View>
   );
 }
@@ -80,8 +81,8 @@ export default function SessionsScreen() {
   return (
     <ScreenFrame>
       <ScreenTitle
-        title="项目"
-        subtitle={projects.length > 0 ? projects.length + ' 个项目，' + mainSessionCount + ' 个对话' : '展开项目，继续对话'}
+        title={t(t('项目'))}
+        subtitle={projects.length > 0 ? projects.length + t(' 个项目，') + mainSessionCount + t(' 个对话') : t('展开项目，继续对话')}
         right={
           <Button
             size="icon"
@@ -89,7 +90,7 @@ export default function SessionsScreen() {
             icon={({ color }) => <SettingsIcon size={24} color={color} />}
             style={{ width: 48, height: 48 }}
             hitSlop={0}
-            accessibilityLabel="打开设置"
+            accessibilityLabel={t(t('打开设置'))}
             onPress={() => router.push('/settings')}
           />
         }
@@ -105,8 +106,8 @@ export default function SessionsScreen() {
       {connection.needsPairing ? (
         <View className="px-4 pb-3">
           <ErrorBanner
-            message="认证已失效，请重新配对"
-            retryLabel="去配对"
+            message={t(t('认证已失效，请重新配对'))}
+            retryLabel={t(t('去配对'))}
             onRetry={() => router.replace('/')}
           />
         </View>
@@ -147,8 +148,8 @@ export default function SessionsScreen() {
             connected ? (
               <EmptyState
                 icon={<ChatIcon size={24} color={typeof primaryColor === 'string' ? primaryColor : undefined} />}
-                title="还没有会话"
-                description="在电脑上开始一个会话，或点下方按钮新建一个。"
+                title={t(t('还没有会话'))}
+                description={t(t('在电脑上开始一个会话，或点下方按钮新建一个。'))}
               />
             ) : (
               <EmptyState
@@ -158,9 +159,9 @@ export default function SessionsScreen() {
                     color={typeof destructiveColor === 'string' ? destructiveColor : undefined}
                   />
                 }
-                title="尚未连接 Host"
-                description="先扫描电脑上的配对二维码，或手动输入地址与配对码。"
-                action={<AppButton onPress={() => router.replace('/')}>去配对</AppButton>}
+                title={t(t('尚未连接 Host'))}
+                description={t(t('先扫描电脑上的配对二维码，或手动输入地址与配对码。'))}
+                action={<AppButton onPress={() => router.replace('/')}>{t(t('去配对'))}</AppButton>}
               />
             )
           ) : sessionsLoading ? (
@@ -179,7 +180,7 @@ export default function SessionsScreen() {
           <View className="overflow-hidden rounded-2xl border border-border bg-surface">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={'项目 ' + item.name + '，' + item.sessions.length + ' 个对话'}
+              accessibilityLabel={t('项目 ') + item.name + '，' + item.sessions.length + t(' 个对话')}
               accessibilityState={{ expanded: expanded.has(item.id) }}
               onPress={() => setExpanded((current) => {
                 const next = new Set(current);
@@ -197,27 +198,27 @@ export default function SessionsScreen() {
                   ? <ChevronUpIcon size={18} color={typeof mutedColor === 'string' ? mutedColor : undefined} />
                   : <ChevronRightIcon size={16} color={typeof mutedColor === 'string' ? mutedColor : undefined} />}
               </View>
-              <Text className="text-xs leading-[18px] text-muted" numberOfLines={2}>{item.cwd ?? '未指定工作目录'}</Text>
+              <Text className="text-xs leading-[18px] text-muted" numberOfLines={2}>{item.cwd ?? t('未指定工作目录')}</Text>
               <Text className="text-xs leading-4 text-muted">{item.sessions.length} 个对话</Text>
             </Pressable>
             {expanded.has(item.id) ? (
               <View className="border-t border-border bg-background">
                 {item.sessions.map((row) => (
-                  <Pressable key={row.sessionId} accessibilityRole="button" accessibilityLabel={'打开对话 ' + (row.title || '未命名对话')}
+                  <Pressable key={row.sessionId} accessibilityRole="button" accessibilityLabel={t('打开对话 ') + (row.title || t('未命名对话'))}
                     onPress={() => openSession(row)} className="min-h-16 flex-row items-center gap-3 border-b border-border px-4 py-3 active:bg-surface">
                     <ChatIcon size={16} color={typeof mutedColor === 'string' ? mutedColor : undefined} />
                     <View className="flex-1 gap-1">
-                      <Text className="text-sm font-medium leading-5 text-foreground" numberOfLines={2}>{row.title?.trim() || '未命名对话'}</Text>
+                      <Text className="text-sm font-medium leading-5 text-foreground" numberOfLines={2}>{row.title?.trim() || t('未命名对话')}</Text>
                       <Text className="text-xs leading-4 text-muted">{formatRelativeTime(row.updatedAt)}</Text>
                     </View>
                     {row.running ? runningPill() : null}
                     <ChevronRightIcon size={14} color={typeof mutedColor === 'string' ? mutedColor : undefined} />
                   </Pressable>
                 ))}
-                <Pressable accessibilityRole="button" accessibilityLabel={'在项目 ' + item.name + ' 中新建对话'}
+                <Pressable accessibilityRole="button" accessibilityLabel={t('在项目 ') + item.name + t(' 中新建对话')}
                   disabled={creating || !connected} onPress={() => void createSession(item.workspaceId ? { workspaceId: item.workspaceId } : item.cwd ? { cwd: item.cwd } : {})}
                   className="min-h-12 flex-row items-center justify-center gap-2 px-4 py-3 active:bg-surface disabled:opacity-50">
-                  <Text className="text-sm font-medium text-primary">新建对话</Text>
+                  <Text className="text-sm font-medium text-primary">{t(t('新建对话'))}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -227,16 +228,14 @@ export default function SessionsScreen() {
 
       <View className="border-t border-border bg-background px-4 pb-3 pt-3">
         {!connected ? (
-          <Text className="pb-2 text-center text-[11px] text-muted">
-            断线中，连接恢复后可继续操作
-          </Text>
+          <Text className="pb-2 text-center text-[11px] text-muted">{t(t('断线中，连接恢复后可继续操作'))}</Text>
         ) : null}
         <AppButton
           loading={creating}
           disabled={!connected}
           onPress={() => void createSession()}
         >
-          {creating ? '正在创建…' : '新建会话'}
+          {creating ? t('正在创建…') : t('新建会话')}
         </AppButton>
       </View>
     </ScreenFrame>

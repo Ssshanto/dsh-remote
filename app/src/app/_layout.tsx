@@ -17,13 +17,19 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useResolveClassNames, useUniwind } from 'uniwind';
 
+import { initLanguage, useLanguage } from '../lib/i18n';
 import { useRemoteStore } from '../lib/store';
 import { voicePermissionPending } from '../lib/voice';
 
 export default function RootLayout() {
+  const lang = useLanguage();
   const { theme } = useUniwind();
   const { backgroundColor } = useResolveClassNames('bg-background');
   const background = typeof backgroundColor === 'string' ? backgroundColor : '#0e0f13';
+
+  // Load the saved language once; the Stack key below remounts the tree so
+  // every screen re-renders with the new strings.
+  useEffect(() => { void initLanguage() }, []);
 
   // Re-validate the link and re-open the active session when coming back from
   // the background (protocol 6.3).
@@ -42,6 +48,7 @@ export default function RootLayout() {
         <SafeAreaProvider>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         <Stack
+          key={lang}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: background },

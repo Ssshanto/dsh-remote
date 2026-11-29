@@ -21,6 +21,7 @@ import { Input } from '../components/input';
 import { defaultDeviceName, loadConnectionMeta } from '../lib/config';
 import { describeError } from '../lib/errors';
 import { isValidPairingCode, parsePairingUri, tryNormalizeBaseUrl } from '../lib/pairing';
+import { t } from '../lib/i18n';
 import { useRemoteStore } from '../lib/store';
 
 function BrandMark({ size = 64 }: { size?: number }) {
@@ -120,11 +121,11 @@ export default function ConnectScreen() {
         (targetBase === initialPairing?.baseUrl ? initialPairing.altBaseUrl : undefined);
       const targetCode = rawCode || parsed?.code || '';
       if (!targetBase) {
-        setError('请输入 Host 地址，例如 http://192.168.1.23:8790');
+        setError(t('请输入 Host 地址，例如 http://192.168.1.23:8790'));
         return;
       }
       if (!isValidPairingCode(targetCode)) {
-        setError('请输入 6 位数字配对码');
+        setError(t('请输入 6 位数字配对码'));
         return;
       }
       submittingRef.current = true;
@@ -179,13 +180,13 @@ export default function ConnectScreen() {
       if (!info) {
         scannedRef.current = true;
         setScannerOpen(false);
-        setError('二维码内容无法识别，请扫描 DSH 配对页上的二维码');
+        setError(t('二维码内容无法识别，请扫描 DSH 配对页上的二维码'));
         return;
       }
       if (!info.code) {
         scannedRef.current = true;
         setScannerOpen(false);
-        setError('二维码里没有配对码，请在电脑上刷新配对页后重试');
+        setError(t('二维码里没有配对码，请在电脑上刷新配对页后重试'));
         return;
       }
       scannedRef.current = true;
@@ -203,12 +204,12 @@ export default function ConnectScreen() {
         <ScrollView contentContainerClassName="grow items-center justify-center gap-5 px-8 py-8">
           <BrandMark size={72} />
           <Text className="text-2xl font-semibold text-foreground">DSH Remote</Text>
-          {phase === 'restoring' ? <LoadingView label="正在恢复连接…" fill={false} /> : (
+          {phase === 'restoring' ? <LoadingView label={t('正在恢复连接…')} fill={false} /> : (
             <View className="w-full max-w-[320px] gap-6">
               <View className="gap-2" accessibilityLiveRegion="polite">
-                <Text className="text-center text-lg font-medium text-foreground">连接未恢复</Text>
+                <Text className="text-center text-lg font-medium text-foreground">{t('连接未恢复')}</Text>
                 <Text className="text-center text-sm leading-5 text-muted">
-                  {error ?? connection.error ?? '无法连接 Host，请检查网络后重试。'}
+                  {error ?? connection.error ?? t('无法连接 Host，请检查网络后重试。')}
                 </Text>
                 {baseUrl ? <Text className="text-center text-xs leading-5 text-muted">{baseUrl}</Text> : null}
               </View>
@@ -218,12 +219,12 @@ export default function ConnectScreen() {
                   useRemoteStore.getState().actions.clearError();
                   setPhase('restoring');
                   setRestoreAttempt((attempt) => attempt + 1);
-                }}>重试</AppButton>
+                }}>{t('重试')}</AppButton>
                 <AppButton variant="outline" onPress={() => {
                   setError(undefined);
                   useRemoteStore.getState().actions.clearError();
                   setPhase('form');
-                }}>返回连接</AppButton>
+                }}>{t('返回连接')}</AppButton>
               </View>
             </View>
           )}
@@ -246,20 +247,18 @@ export default function ConnectScreen() {
           <View className="items-center gap-3 pb-6 pt-6">
             <BrandMark />
             <Text className="text-[28px] font-semibold leading-8 text-foreground">DSH Remote</Text>
-            <Text className="max-w-[300px] text-center text-sm leading-5 text-muted">
-              用手机连接你的 DeepSeek Harness
-            </Text>
+            <Text className="max-w-[300px] text-center text-sm leading-5 text-muted">{t('用手机连接你的 DeepSeek Harness')}</Text>
           </View>
 
           <View className="gap-4 rounded-2xl border border-border bg-surface p-4">
             <View className="flex-row items-center gap-2">
               <ServerIcon size={16} color={typeof mutedColor === 'string' ? mutedColor : undefined} />
-              <Text className="text-sm font-medium text-foreground">连接 Host</Text>
+              <Text className="text-sm font-medium text-foreground">{t('连接 Host')}</Text>
             </View>
 
             <Input
-              label="Host 地址"
-              placeholder="http://100.x.y.z:8790 或局域网 IP"
+              label={t('Host 地址')}
+              placeholder={t('http://100.x.y.z:8790 或局域网 IP')}
               value={baseUrl}
               onChangeText={(value) => {
                 setBaseUrl(value);
@@ -273,8 +272,8 @@ export default function ConnectScreen() {
             />
 
             <Input
-              label="配对码"
-              placeholder="6 位数字"
+              label={t('配对码')}
+              placeholder={t('6 位数字')}
               value={code}
               onChangeText={(value) => {
                 setCode(value.replace(/[^0-9]/g, '').slice(0, 6));
@@ -288,8 +287,8 @@ export default function ConnectScreen() {
             />
 
             <Input
-              label="设备名称"
-              placeholder="在电脑端设备列表里显示的名字"
+              label={t('设备名称')}
+              placeholder={t('在电脑端设备列表里显示的名字')}
               value={deviceName}
               onChangeText={setDeviceName}
               autoCapitalize="none"
@@ -302,17 +301,15 @@ export default function ConnectScreen() {
 
             <View className="gap-2 pt-1">
               <AppButton loading={busy} onPress={() => void submit()}>
-                {busy ? '连接中…' : '连接'}
+                {busy ? t('连接中…') : t('连接')}
               </AppButton>
-              <AppButton variant="secondary" startIcon={ScanIcon} disabled={busy} onPress={openScanner}>
-                扫描二维码
-              </AppButton>
+              <AppButton variant="secondary" startIcon={ScanIcon} disabled={busy} onPress={openScanner}>{t('扫描二维码')}</AppButton>
             </View>
           </View>
 
           <Text className="mt-5 text-center text-xs leading-[18px] text-muted">
-            支持局域网直连与 Tailscale 远程连接
-            {'\n'}远程连接前，请先在手机打开 Tailscale
+            {t('支持局域网直连与 Tailscale 远程连接')}
+            {'\n'}{t('远程连接前，请先在手机打开 Tailscale')}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -360,13 +357,11 @@ function ScannerOverlay({
           />
           <View className="absolute inset-0 items-center justify-center">
             <View className="h-60 w-60 rounded-3xl border-2 border-primary/80" />
-            <Text className="mt-6 rounded-full bg-black/50 px-4 py-2 text-sm text-white">
-              将电脑上的配对二维码放入框内
-            </Text>
+            <Text className="mt-6 rounded-full bg-black/50 px-4 py-2 text-sm text-white">{t('将电脑上的配对二维码放入框内')}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="关闭扫码"
+            accessibilityLabel={t('关闭扫码')}
             onPress={onClose}
             className="absolute right-5 h-11 w-11 items-center justify-center rounded-full bg-black/50"
             style={{ top: insets.top + 12 }}
@@ -376,14 +371,10 @@ function ScannerOverlay({
         </>
       ) : (
         <View className="flex-1 items-center justify-center gap-4 px-8">
-          <Text className="text-center text-base text-white">需要相机权限才能扫描二维码</Text>
-          <Text className="text-center text-sm text-white/70">
-            也可以返回上一页，手动输入 Host 地址与配对码。
-          </Text>
-          <AppButton onPress={onRequestPermission}>允许使用相机</AppButton>
-          <AppButton variant="secondary" onPress={onClose}>
-            取消
-          </AppButton>
+          <Text className="text-center text-base text-white">{t('需要相机权限才能扫描二维码')}</Text>
+          <Text className="text-center text-sm text-white/70">{t('也可以返回上一页，手动输入 Host 地址与配对码。')}</Text>
+          <AppButton onPress={onRequestPermission}>{t('允许使用相机')}</AppButton>
+          <AppButton variant="secondary" onPress={onClose}>{t('取消')}</AppButton>
         </View>
       )}
     </View>
