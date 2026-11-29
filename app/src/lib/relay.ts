@@ -18,6 +18,8 @@ export type RelayPairing = {
   room: string;
   secret: string;
   pub: string;
+  /** The stock harness's six-digit pairing code, carried by the QR. */
+  code?: string;
 };
 
 export type RelayStatus = 'idle' | 'connecting' | 'ready' | 'closed';
@@ -40,6 +42,7 @@ export class RelayClient {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
   private eventListeners = new Set<(sessionId: string, event: unknown) => void>();
+  private streamListeners = new Set<(frame: Record<string, unknown>) => void>();
 
   pairing: RelayPairing | null = null;
   status: RelayStatus = 'idle';
@@ -107,6 +110,10 @@ export class RelayClient {
         else pending.reject(new Error(String(message.error ?? 'relay error')));
         return;
       }
+      if (typeof message.t === 'string' && message.t.startsWith('stream')) {
+        for (const listener of this.streamListeners) listener(message);
+        return;
+      }
       if (message.t === 'event') {
         const sessionId = String(message.sessionId ?? '');
         for (const listener of this.eventListeners) listener(sessionId, message.event);
@@ -163,6 +170,12 @@ export class RelayClient {
       headers: result.headers,
       text: Buffer.from(result.body, 'base64').toString('utf8'),
     };
+  }
+
+  /** Frames of a streaming RPC: stream-open / stream-chunk / stream-end / stream-error. */
+  onStream(listener: (frame: Record<string, unknown>) => void): () => void {
+    this.streamListeners.add(listener);
+    return () => this.streamListeners.delete(listener);
   }
 
   onEvent(listener: (sessionId: string, event: unknown) => void): () => void {

@@ -21,6 +21,7 @@ import { Input } from '../components/input';
 import { defaultDeviceName, loadConnectionMeta } from '../lib/config';
 import { describeError } from '../lib/errors';
 import { isValidPairingCode, parsePairingUri, tryNormalizeBaseUrl } from '../lib/pairing';
+import { parseRelayUri } from '../lib/relay-session';
 import { t } from '../lib/i18n';
 import { useRemoteStore } from '../lib/store';
 
@@ -44,6 +45,7 @@ export default function ConnectScreen() {
   const params = useLocalSearchParams<{ u?: string; c?: string; h?: string; n?: string; alt?: string }>();
   const connection = useRemoteStore((state) => state.connection);
   const connect = useRemoteStore((state) => state.actions.connect);
+  const connectRelay = useRemoteStore((state) => state.actions.connectRelay);
   const { color: mutedColor } = useResolveClassNames('text-muted');
 
   // A dshremote://pair link lands here with the payload in the route params;
@@ -114,6 +116,24 @@ export default function ConnectScreen() {
       if (submittingRef.current) return;
       const rawBase = (override?.baseUrl ?? baseUrl).trim();
       const rawCode = (override?.code ?? code).trim();
+
+      // A relay pairing URI carries the room, the host key and the code.
+      const relayPairing = parseRelayUri(rawBase);
+      if (relayPairing !== null && relayPairing.code !== undefined) {
+        submittingRef.current = true;
+        setBusy(true);
+        setError(undefined);
+        try {
+          await connectRelay({ ...relayPairing, code: relayPairing.code, deviceName });
+          router.replace('/sessions');
+        } catch (cause) {
+          setError(describeError(cause));
+        } finally {
+          submittingRef.current = false;
+          setBusy(false);
+        }
+        return;
+      }
       // A pasted pairing URI carries both the host address and the code.
       const parsed = rawBase.toLowerCase().startsWith('dshremote:') ? parsePairingUri(rawBase) : null;
       const targetBase = parsed?.baseUrl ?? tryNormalizeBaseUrl(rawBase) ?? '';

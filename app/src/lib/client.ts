@@ -79,6 +79,8 @@ type Handler<K extends keyof ClientEvents> = (payload: ClientEvents[K]) => void;
 export interface RemoteClientOptions {
   baseUrl: string;
   token?: string;
+  /** Injectable XHR factory; the relay supplies its own transport. */
+  createXhr?: () => XMLHttpRequest;
   /** Injectable fetch (tests / non-RN environments). */
   fetchImpl?: typeof fetch;
   /** Per-request timeout. */
@@ -100,6 +102,7 @@ export class RemoteClient {
   token?: string;
 
   private readonly fetchImpl: typeof fetch;
+  private readonly createXhr?: () => XMLHttpRequest;
   private readonly timeoutMs: number;
   private readonly minBackoffMs: number;
   private readonly maxBackoffMs: number;
@@ -110,6 +113,7 @@ export class RemoteClient {
     this.baseUrl = normalizeBaseUrl(options.baseUrl);
     this.token = options.token;
     this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
+    this.createXhr = options.createXhr;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.minBackoffMs = options.minBackoffMs ?? 1_000;
     this.maxBackoffMs = options.maxBackoffMs ?? 30_000;
@@ -365,6 +369,7 @@ export class RemoteClient {
     this.disconnectEvents();
     const connection = new SseConnection({
       url: buildEventsUrl(this.baseUrl, this.token),
+      ...(this.createXhr === undefined ? {} : { createXhr: this.createXhr }),
       minBackoffMs: this.minBackoffMs,
       maxBackoffMs: this.maxBackoffMs,
       onMessage: (message) => this.dispatchSseMessage(message),

@@ -9,6 +9,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { RelayClient, type RelayPairing } from './relay';
+import { RelayXhr } from './relay-xhr';
 import { createRelayFetch } from './relay-fetch';
 
 const STORAGE_KEY = 'dsh.relay.pairing.v1';
@@ -71,6 +72,47 @@ export async function connectRelay(pairing: RelayPairing, options: { persist?: b
   active = client;
   if (options.persist !== false) await saveRelayPairing(pairing);
   return client;
+}
+
+/**
+ * Pairing URIs the host renders into its QR:
+ *   dshrelay://pair?b=<relay base>&r=<room>&s=<secret>&p=<host public key>
+ */
+export function parseRelayUri(text: string): RelayPairing | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('dshrelay://')) return null;
+  try {
+    const query = trimmed.slice(trimmed.indexOf('?') + 1);
+    const params = new URLSearchParams(query);
+    const relayBase = params.get('b');
+    const room = params.get('r');
+    const secret = params.get('s');
+    const pub = params.get('p');
+    if (!relayBase || !room || !secret || !pub) return null;
+    return { relayBase, room, secret, pub };
+  } catch {
+    return null;
+  }
+}
+
+export function relayUri(pairing: RelayPairing): string {
+  const params = new URLSearchParams({
+    b: pairing.relayBase,
+    r: pairing.room,
+    s: pairing.secret,
+    p: pairing.pub,
+  });
+  return `dshrelay://pair?${params.toString()}`;
+}
+
+/** Client options that route REST + SSE through the active relay. */
+export function relayClientOptions(): { fetchImpl?: typeof fetch; createXhr?: () => XMLHttpRequest } {
+  const relay = active;
+  if (relay === null) return {};
+  return {
+    fetchImpl: createRelayFetch(relay),
+    createXhr: () => new RelayXhr(relay) as unknown as XMLHttpRequest,
+  };
 }
 
 export function activeRelay(): RelayClient | null {

@@ -15,6 +15,14 @@
 import { create } from 'zustand';
 
 import { RemoteClient } from './client';
+import { RelayXhr } from './relay-xhr';
+import {
+  activeRelay,
+  connectRelay as connectRelaySession,
+  loadRelayPairing,
+  relayClientOptions,
+  type RelayPairing,
+} from './relay-session';
 import {
   appVersion,
   clearConnectionMeta,
@@ -94,6 +102,8 @@ export interface ConnectInput {
 export interface RemoteActions {
   /** Pair with a host and establish the session/SSE link. Throws on failure. */
   connect(input: ConnectInput): Promise<void>;
+  /** Pair over the relay: one frame carries room, secret, host key and code. */
+  connectRelay(input: RelayPairing & { code: string; deviceName?: string }): Promise<void>;
   /** Restore a persisted pairing; returns false when the user must pair again. */
   restore(): Promise<boolean>;
   /** Re-validate the host and re-open the current session (app foregrounded). */
@@ -575,12 +585,87 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
       throw lastError;
     },
 
+    async connectRelay(input) {
+      set((state) => ({
+        connection: { ...state.connection, status: 'connecting', baseUrl: input.relayBase, error: undefined },
+      }));
+      try {
+        await connectRelaySession(input);
+        const fetchImpl = relayClientOptions().fetchImpl;
+        const relay = activeRelay();
+        if (relay === null) throw new Error('relay did not start');
+        const meta = await loadConnectionMeta();
+        const deviceId = meta?.deviceId ?? randomUuid();
+        const deviceName = input.deviceName?.trim() || meta?.deviceName || defaultDeviceName();
+        const result = await RemoteClient.pair('http://relay.local', input.code, deviceName, {
+          deviceId,
+          platform: platformName(),
+          appVersion: appVersion(),
+          ...(fetchImpl === undefined ? {} : { fetchImpl }),
+        });
+        await saveToken(result.token);
+        activeToken = result.token;
+        const next = new RemoteClient({
+          baseUrl: 'http://relay.local',
+          token: result.token,
+          ...(fetchImpl === undefined ? {} : { fetchImpl }),
+          createXhr: () => new RelayXhr(relay) as unknown as XMLHttpRequest,
+        });
+        const health = await next.health();
+        if (typeof health.protocol === 'number' && health.protocol !== PROTOCOL_VERSION) {
+          throw new ApiError(0, 'protocol-unsupported', 'Host 协议版本不兼容（' + health.protocol + '）');
+        }
+        const host = await next.host();
+        attachClient(next);
+        next.connectEvents();
+        await saveConnectionMeta({
+          baseUrl: 'http://relay.local',
+          deviceId: typeof result.deviceId === 'string' && result.deviceId ? result.deviceId : deviceId,
+          deviceName,
+          hostId: host.hostId ?? result.host?.id,
+          hostName: host.name ?? result.host?.name,
+        });
+        set((state) => ({
+          connection: {
+            ...state.connection,
+            status: 'connected',
+            baseUrl: 'http://relay.local',
+            deviceName,
+            host,
+            error: undefined,
+            needsPairing: false,
+          },
+          host,
+          devices: host.devices ?? [],
+        }));
+        void get().actions.refreshSessions();
+      } catch (error) {
+        detachClient();
+        activeToken = null;
+        setConnectionError(describeError(error));
+        throw error;
+      }
+    },
+
     restore() {
       // Android foreground events can overlap the launch/retry request.
       if (restoreInFlight) return restoreInFlight;
       restoreInFlight = (async () => {
-        const [meta, token] = await Promise.all([loadConnectionMeta(), loadToken()]);
+        const [meta, token, relayPairing] = await Promise.all([
+          loadConnectionMeta(),
+          loadToken(),
+          loadRelayPairing(),
+        ]);
         if (!meta || !token) return false;
+        // A relay pairing is restored by dialing the relay first; every REST and
+        // SSE call then rides the sealed socket.
+        if (relayPairing !== null) {
+          try {
+            await connectRelaySession(relayPairing, { persist: false });
+          } catch {
+            return false;
+          }
+        }
         set((state) => ({
           connection: {
             ...state.connection,
@@ -593,7 +678,11 @@ export const useRemoteStore = create<RemoteState>()((set, get) => {
         activeToken = token;
         let next: RemoteClient | null = null;
         try {
-          next = new RemoteClient({ baseUrl: meta.baseUrl, token });
+          next = new RemoteClient({
+            baseUrl: meta.baseUrl,
+            token,
+            ...(relayPairing === null ? {} : relayClientOptions()),
+          });
           const health = await next.health();
           if (typeof health.protocol === 'number' && health.protocol !== PROTOCOL_VERSION) {
             throw new ApiError(0, 'protocol-unsupported', 'Host 协议版本不兼容（' + health.protocol + '）');
