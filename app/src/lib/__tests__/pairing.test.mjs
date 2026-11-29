@@ -3,11 +3,13 @@ import { test } from 'node:test';
 
 import {
   buildPairingUri,
+  buildRelayUri,
   displayBaseUrl,
   isValidPairingCode,
   normalizeBaseUrl,
   parsePairingUri,
   parseQueryString,
+  parseRelayUri,
   tryNormalizeBaseUrl,
 } from '../pairing.ts';
 
@@ -115,4 +117,26 @@ test('parseQueryString decodes order-independently', () => {
 test('displayBaseUrl hides the scheme', () => {
   assert.equal(displayBaseUrl('http://192.168.1.23:8790'), '192.168.1.23:8790');
   assert.equal(displayBaseUrl(undefined), '—');
+});
+
+test('relay pairing URI round-trips room, secret, host key and code', () => {
+  const pairing = {
+    relayBase: 'https://dsh-relay.example.workers.dev',
+    room: 'abc123def456',
+    secret: 'a1b2c3d4e5f60718',
+    pub: 'HahMbvitNPyxokKgHOWB4sbu7G5CqeScZrCPargNCU8=',
+    code: '123456',
+  };
+  const uri = buildRelayUri(pairing);
+  assert.match(uri, /^dshrelay:\/\/pair\?/u);
+  assert.deepEqual(parseRelayUri(uri), pairing);
+});
+
+test('relay pairing URI rejects incomplete payloads and bad codes', () => {
+  assert.equal(parseRelayUri('dshrelay://pair?b=https://x&r=room&s=sec'), null);
+  assert.equal(parseRelayUri('https://192.168.1.5:8790'), null);
+  const noCode = parseRelayUri('dshrelay://pair?b=https://x&r=room&s=sec&p=key');
+  assert.equal(noCode.code, undefined);
+  const badCode = parseRelayUri('dshrelay://pair?b=https://x&r=room&s=sec&p=key&c=12');
+  assert.equal(badCode.code, undefined);
 });

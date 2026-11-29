@@ -41,36 +41,7 @@ export async function connectRelay(pairing: RelayPairing): Promise<RelayClient> 
   return client;
 }
 
-/**
- * Pairing URIs the host renders into its QR:
- *   dshrelay://pair?b=<relay base>&r=<room>&s=<secret>&p=<host public key>
- */
-export function parseRelayUri(text: string): RelayPairing | null {
-  const trimmed = text.trim();
-  if (!trimmed.startsWith('dshrelay://')) return null;
-  try {
-    const query = trimmed.slice(trimmed.indexOf('?') + 1);
-    const params = new URLSearchParams(query);
-    const relayBase = params.get('b');
-    const room = params.get('r');
-    const secret = params.get('s');
-    const pub = params.get('p');
-    if (!relayBase || !room || !secret || !pub) return null;
-    return { relayBase, room, secret, pub };
-  } catch {
-    return null;
-  }
-}
-
-export function relayUri(pairing: RelayPairing): string {
-  const params = new URLSearchParams({
-    b: pairing.relayBase,
-    r: pairing.room,
-    s: pairing.secret,
-    p: pairing.pub,
-  });
-  return `dshrelay://pair?${params.toString()}`;
-}
+export { buildRelayUri, parseRelayUri } from './pairing';
 
 /** Client options that route REST + SSE through the active relay. */
 export function relayClientOptions(): { fetchImpl?: typeof fetch; createXhr?: () => XMLHttpRequest } {

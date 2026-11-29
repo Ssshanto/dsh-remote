@@ -176,3 +176,41 @@ export function displayBaseUrl(baseUrl: string | undefined | null): string {
   if (!baseUrl) return '—';
   return baseUrl.replace(/^https?:\/\//i, '');
 }
+
+
+/**
+ * Relay pairing URI carried by the host's QR:
+ *   dshrelay://pair?b=<relay base>&r=<room>&s=<secret>&p=<host public key>&c=<code>
+ */
+export interface RelayPairingInfo {
+  relayBase: string;
+  room: string;
+  secret: string;
+  pub: string;
+  code?: string;
+}
+
+export function parseRelayUri(text: string): RelayPairingInfo | null {
+  const trimmed = text.trim();
+  if (!trimmed.toLowerCase().startsWith('dshrelay://')) return null;
+  const query = trimmed.indexOf('?');
+  if (query < 0) return null;
+  const params = parseQueryString(trimmed.slice(query + 1));
+  const relayBase = params.b;
+  const room = params.r;
+  const secret = params.s;
+  const pub = params.p;
+  if (!relayBase || !room || !secret || !pub) return null;
+  const code = params.c;
+  return { relayBase, room, secret, pub, ...(code && /^\d{6}$/u.test(code) ? { code } : {}) };
+}
+
+export function buildRelayUri(pairing: RelayPairingInfo): string {
+  const params = new URLSearchParams();
+  params.set('b', pairing.relayBase);
+  params.set('r', pairing.room);
+  params.set('s', pairing.secret);
+  params.set('p', pairing.pub);
+  if (pairing.code !== undefined) params.set('c', pairing.code);
+  return `dshrelay://pair?${params.toString()}`;
+}
