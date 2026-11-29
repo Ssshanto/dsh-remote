@@ -79,7 +79,6 @@ export const english: Record<string, string> = {
   '尚未连接 Host': 'Not connected to a host',
   '项目 ': 'Project ',
   '未命名对话': 'Untitled conversation',
-  '未知设备': 'Unknown device',
   '连接中…': 'Connecting…',
   '正在加载…': 'Loading…',
   '新建会话': 'New session',
