@@ -60,12 +60,83 @@ export const english: Record<string, string> = {
   '允许': 'Allow',
   '拒绝': 'Deny',
   '批准': 'Approve',
+  // ── frequent labels ───────────────────────────────────────────────────────
+  '运行命令': 'Run command',
+  '认证已失效，请重新配对': 'Authentication expired. Pair again.',
+  '重新配对': 'Pair again',
+  '新回复': 'New reply',
+  '运行中': 'Running',
+  '去配对': 'Pair now',
+  '未分组': 'Ungrouped',
+  '用量未记录': 'Usage not recorded',
+  '读代码': 'Read code',
+  '读取文件': 'Read file',
+  '编辑文件': 'Edit file',
+  '搜索内容': 'Search',
+  '读取网页': 'Read page',
+  '更新任务': 'Update task',
+  ' 个对话': ' conversations',
+  '尚未连接 Host': 'Not connected to a host',
+  '项目 ': 'Project ',
+  '未命名对话': 'Untitled conversation',
+  '未知设备': 'Unknown device',
+  '连接中…': 'Connecting…',
+  '正在加载…': 'Loading…',
+  '新建会话': 'New session',
+  '新建对话': 'New conversation',
+  '项目': 'Projects',
+  '会话': 'Sessions',
+  '消息': 'Messages',
+  '工具': 'Tools',
+  '模型': 'Model',
+  '审批': 'Approval',
+  '权限': 'Permission',
+  '文件': 'Files',
+  '附件': 'Attachments',
+  '语音': 'Voice',
+  '关于': 'About',
+  '版本': 'Version',
+  '地址': 'Address',
+  '名称': 'Name',
+  '平台': 'Platform',
+  '协议版本': 'Protocol',
+  '插件版本': 'Plugin version',
+  '刷新设备': 'Refresh devices',
+  '已配对设备': 'Paired devices',
+  '最近活跃': 'last active',
+  '本机': 'This machine',
+  '自动': 'Auto',
+  '下载': 'Download',
+  '未下载': 'Not downloaded',
+  '连接、设备与版本信息': 'Connection, devices and versions',
+  '方言': 'Dialect',
+  '网络': 'Network',
+  '全部': 'All',
+  '更多': 'More',
+  '暂无': 'None',
+  '详情': 'Details',
+  '结果': 'Result',
+  '耗时': 'Duration',
+  '输出': 'Output',
+  '错误': 'Error',
+  '成功': 'Success',
+  '失败': 'Failed',
+  '等待中': 'Waiting',
+  '已完成': 'Completed',
 };
 
 export function t(key: string): string {
   if (current === 'zh') return key;
   return english[key] ?? key;
 }
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __t: ((key: string) => string) | undefined;
+}
+
+// The build-time transform (babel-plugin-i18n.cjs) emits globalThis.__t(...).
+globalThis.__t = t;
 
 export function getLanguage(): Lang {
   return current;
