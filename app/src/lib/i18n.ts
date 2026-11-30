@@ -412,6 +412,21 @@ export const english: Record<string, string> = {
   '用量 0 tok': '0 tok',
   '\n\n…预览仅展示前 3000 行，请下载完整文件。': '\n\n…the preview shows the first 3000 lines; download the file for the rest.',
   '，点按重试预览': ', tap to retry the preview',
+  // ── strings the first extraction missed (hard-coded JSX, spaceless keys) ──
+  '显示轮次分隔': 'Show turn dividers',
+  '个对话': ' conversations',
+  '· 最近活跃': '· Recently active',
+  '安全提示：明文 HTTP 仅用于局域网，请勿在公共网络使用。': 'Security note: plain HTTP is for a local network only. Do not use it on public networks.',
+  '确认选择': 'Confirm selection',
+  '进度': 'Progress',
+  '任务': 'Tasks',
+  '次工具调用': ' tool calls',
+  '今天想让 DSH 做什么？': 'What do you want DSH to do?',
+  '消息会转发到电脑上正在运行的 DeepSeek Harness，由桌面端的 Agent 完成。': 'Messages go to the DeepSeek Harness running on your computer. The desktop agent does the work.',
+  '选择模型': 'Choose model',
+  '任务进度': 'Task progress',
+  '文件改动': 'File changes',
+  '，点按重试': ', tap to retry',
 };
 
 export function t(key: string): string {
